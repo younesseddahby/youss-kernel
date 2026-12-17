@@ -27,12 +27,18 @@ jobs:
         run: |
           git clone https://github.com/FlopKernel-Series/flop_trinket-mi_kernel kernel
           cd kernel && git checkout 6fc28c03cbc30aa0c78f207eb25478bfc4bb5c7d
-          sed -i 's/FK_VER="v2.0b"/FK_VER="v1.0"/' build/ckbuild.sh
+          sed -i 's/FK_VER="v2.0b"/FK_VER="v1.1"/' build/ckbuild.sh
           sed -i 's/-Floppy-/-youss-/g' build/scripts/build.sh
           sed -i 's|build/Floppy_|build/youss_|' build/ckbuild.sh
-          grep -q 'FK_VER="v1.0"' build/ckbuild.sh
+          grep -q 'FK_VER="v1.1"' build/ckbuild.sh
           grep -q -- '-youss-' build/scripts/build.sh
-          printf '%s\n' 'CONFIG_CRYPTO_ZSTD=y' 'CONFIG_ZRAM_DEFAULT_COMP_ALGORITHM="zstd"' 'CONFIG_IOSCHED_BFQ=y' 'CONFIG_DEFAULT_IOSCHED="bfq"' 'CONFIG_DEFAULT_MQ_IOSCHED="bfq"' 'CONFIG_TCP_CONG_BBR=y' 'CONFIG_NET_SCH_FQ=y' 'CONFIG_DEFAULT_TCP_CONG="bbr"' >> arch/arm64/configs/ksu.config
+          printf '%s\n' 'CONFIG_CRYPTO_ZSTD=y' 'CONFIG_ZRAM_DEFAULT_COMP_ALGORITHM="zstd"' 'CONFIG_IOSCHED_BFQ=y' 'CONFIG_TCP_CONG_BBR=y' 'CONFIG_NET_SCH_FQ=y' 'CONFIG_DEFAULT_BBR=y' '# CONFIG_DEFAULT_CUBIC is not set' 'CONFIG_DEFAULT_FQ=y' 'CONFIG_KSM=y' 'CONFIG_PM_WAKELOCKS_GC=y' >> arch/arm64/configs/ksu.config
+          git config user.email ci@youss-kernel && git config user.name youss-kernel
+          git add -A && git commit -qm 'youss v1.1 tweaks'
+          git clone -q --depth=1 -b floppy-reborn https://github.com/Flopster101/AnyKernel3 ../AnyKernel3
+          sed -i 's|kernel.string=.*|kernel.string=youss-kernel v1.1 \| @younesseddahby|' ../AnyKernel3/anykernel.sh
+          sed -i 's#. tools/ak3-core.sh;#. tools/ak3-core.sh; ui_print " "; ui_print "   . . .       . . ."; ui_print "    . . .     . . ."; ui_print "     . . .   . . ."; ui_print "      . . . . . ."; ui_print "       . . . . ."; ui_print "        . . . ."; ui_print "         . . ."; ui_print "         . . ."; ui_print "         . . ."; ui_print " "; ui_print "   youss kernel"; ui_print "   Redmi Note 8 - ginkgo"; ui_print " ";#' ../AnyKernel3/anykernel.sh
+          grep -q 'youss-kernel v1.1' ../AnyKernel3/anykernel.sh
           ccache --max-size=5G
       - name: Build
         working-directory: kernel
