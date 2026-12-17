@@ -1,0 +1,51 @@
+name: Build ginkgo kernel
+on:
+  push:
+    paths: [".github/workflows/build-kernel.yml"]
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "k = KernelSU-Next+SuSFS, vanilla = no root"
+        type: choice
+        options: [k, vanilla]
+        default: k
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Install deps (script's own deps.sh wants libtinfo5, gone on 24.04)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lz4 brotli flex bison bc cpio kmod zip \
+            ccache binutils-aarch64-linux-gnu python3 libncurses6 libssl-dev
+      - name: Clone kernel tree (pinned)
+        run: |
+          git clone https://github.com/FlopKernel-Series/flop_trinket-mi_kernel kernel
+          cd kernel && git checkout 6fc28c03cbc30aa0c78f207eb25478bfc4bb5c7d
+      - name: Build
+        working-directory: kernel
+        env:
+          WP: ${{ github.workspace }}
+        run: |
+          # ckbuild.sh reads ../chat_test even without Telegram upload;
+          # missing file + set -e kills the build. Dummy it, never pass 't'.
+          echo dummy > ../chat_test
+          if [ "${{ inputs.variant || 'k' }}" = "k" ]; then
+            ./do_build.sh ginkgo k
+          else
+            ./do_build.sh ginkgo
+          fi
+      - name: Checksums
+        run: |
+          ls -lh kernel/build/*.zip
+          sha256sum kernel/build/*.zip | tee kernel/build/SHA256SUMS.txt
+      - name: Upload flashable zip + log
+        uses: actions/upload-artifact@v4
+        with:
+          name: ginkgo-kernel-${{ inputs.variant || 'k' }}
+          path: |
+            kernel/build/*.zip
+            kernel/build/SHA256SUMS.txt
+            kernel/log.txt
+          retention-days: 14
